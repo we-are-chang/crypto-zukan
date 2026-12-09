@@ -1,0 +1,82 @@
+暗号のしくみ図鑑：ページから外したパーツ（削除予定。使うときは index.html にもどす）
+外した日：2026-12-09
+中身：量子コンピューター／弱点の話のページ（RSA・楕円曲線・PQC の最後の1枚）、PQC の「暗号文はとても長い」くらべ、くらべ表の量子の行
+
+==================== HTML（各タブの最後に置いていた article） ====================
+
+<!-- RSA タブ -->
+<article class="pg" data-s="rsa5">
+<div class="fig" id="f-rsa5"></div>
+<div class="txt">
+<h3><ruby>量子<rt>りょうし</rt></ruby>コンピューターには弱い</h3>
+<p>この図鑑の3233なら、すぐに61×53だと分かります。本物のRSAは617けたの数を使うので、ふつうのコンピューターでは、とても長い時間がかかってとけません。</p>
+<p>でも量子コンピューターは「ショアのやり方」で、この問題を早くといてしまいます。</p>
+<button class="again" type="button">もう一度うごかす</button>
+</div>
+</article>
+
+<!-- 楕円曲線タブ -->
+<article class="pg" data-s="ecc6">
+<div class="fig" id="f-ecc6"></div>
+<div class="txt">
+<h3><ruby>量子<rt>りょうし</rt></ruby>コンピューターには弱い</h3>
+<p>この図鑑は点が18こなので、ぜんぶためせばすぐに回数が分かります。本物（P-256）は、点が「1のあとに0が77こ」ならぶくらいあるので、ふつうのコンピューターではとけません。</p>
+<p>でも量子コンピューターは、RSAと同じ「ショアのやり方」でといてしまいます。</p>
+<button class="again" type="button">もう一度うごかす</button>
+</div>
+</article>
+
+<!-- PQC タブ -->
+<article class="pg" data-s="pqc4">
+<div class="fig" id="f-pqc4"></div>
+<div class="txt">
+<h3>暗号文はとても長い</h3>
+<p>1つのビットごとに数字が5こできるので、ぜんぶで <b data-k="np"></b>こ。ほかの2つよりずっと長くなります。</p>
+<p>本物のPQCも、暗号文や鍵が大きめです。</p>
+<button class="again" type="button">もう一度うごかす</button>
+</div>
+</article>
+<article class="pg" data-s="pqc6">
+<div class="fig" id="f-pqc6"></div>
+<div class="txt">
+<h3><ruby>量子<rt>りょうし</rt></ruby>コンピューターでも、とき方が見つかっていない</h3>
+<p>量子コンピューターが<ruby>得意<rt>とくい</rt></ruby>なのは「くりかえしのパターン」を見つけることです。ずれが入ったこの問題には、そのパターンがありません。</p>
+<p>ただ「見つかっていない」だけで、ぜったいではありません。だから今は、楕円曲線とPQCを二重にかけて使っています。</p>
+<button class="again" type="button">もう一度うごかす</button>
+</div>
+</article>
+
+<!-- くらべ表の行 -->
+<tr><th>量子コンピューター</th><td data-l="RSA">とかれてしまう</td><td data-l="楕円曲線">とかれてしまう</td><td data-l="PQC">とき方が見つかっていない</td></tr>
+
+==================== CSS ====================
+
+.lane{width:100%;display:grid;gap:8px;justify-items:center}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;width:100%;align-items:end}
+.two>div{display:grid;justify-items:center;gap:8px}
+.two svg{width:100%;max-width:200px;height:auto}
+.bars{display:grid;gap:12px;width:min(100%,460px)}
+.bar{display:grid;grid-template-columns:5.5em minmax(0,1fr) auto;align-items:center;gap:10px;font-weight:700}
+.bar i{height:22px;background:var(--bg);border-radius:6px;overflow:hidden;display:block}
+.bar b{display:block;height:100%;background:var(--pub);border-radius:6px}
+.bar .v{font-variant-numeric:tabular-nums;white-space:nowrap}
+.wave{display:grid;gap:6px;width:min(100%,440px);justify-items:center}
+.wave svg{width:100%;height:auto}
+.a.gr{animation-name:gr;animation-duration:.9s;transform-origin:left}
+@keyframes gr{from{transform:scaleX(0)}}
+
+==================== JS（script の中、R の外に置くもの） ====================
+
+const BIG=(()=>{const r=rng(20261209);let s='7';for(let i=1;i<617;i++)s+=Math.floor(r()*10);return s})();
+const wave=(f,c,d)=>{let p='';for(let x=0;x<=300;x+=5)p+=(x?'L':'M')+x+' '+f(x).toFixed(1);return `<svg viewBox="0 0 300 70" aria-hidden="true"><path class="a dr" style="--d:${d}ms;animation-duration:1.6s" pathLength="1" stroke-dasharray="1" d="${p}" fill="none" stroke="var(--${c})" stroke-width="3" stroke-linejoin="round"/></svg>`};
+const NOISE=(()=>{const r=rng(77);return Array.from({length:61},()=>r())})();
+const DENSE=(()=>{const r=rng(5);return Array.from({length:260},()=>[r()*200,r()*200])})();
+
+==================== JS（R の中に足すもの） ====================
+
+  rsa5:()=>`<div class="lane"><span class="lb">この図鑑のRSA</span><div class="eq">${N(3233,'pub big')}<span class="op a fd" style="--d:500ms">=</span>${N(61,'sec',800)}<span class="op a fd" style="--d:900ms">×</span>${N(53,'sec',1000)}</div></div><div class="lane"><span class="lb">本物のRSA（617けたの数）</span><p class="digits a fd" style="--d:1500ms">${BIG}</p></div>`,
+  ecc6:()=>`<div class="two"><div>${curve({label:'図鑑の点は18こ',pop:1})}<p class="lb">この図鑑：点が18こ<br>ぜんぶためせる</p></div><div><svg viewBox="0 0 200 200" role="img" aria-label="数えきれないほどの点">${DENSE.map((p,i)=>`<circle class="a" style="--d:${i*6}ms" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="2.4" fill="var(--sub)"/>`).join('')}</svg><p class="lb">本物（P-256）：点が<br>1のあとに0が77こ</p></div></div>`,
+  pqc4:()=>{const L=[['RSA',st.rsa.length],['楕円曲線',st.ecc.length+2],['PQC',st.ct.length*5]],mx=L[2][1];return `<div class="bars">${L.map(([n,v],i)=>`<div class="bar"><span>${n}</span><i><b class="a gr" style="--d:${i*450}ms;width:${Math.max(2,v/mx*100).toFixed(1)}%"></b></i><span class="v">${v}こ</span></div>`).join('')}</div><p class="digits a fd" style="--d:1600ms">${st.ct.slice(0,12).map(c=>'('+c.u.join(' ')+' '+c.v+')').join(' ')} …</p>`},
+  pqc6:()=>`<div class="wave">${wave(x=>35-24*Math.sin(x/50*2*Math.PI),'ink',0)}<span class="lb">RSA・楕円曲線：くりかえしがある<br>→ 量子コンピューターが見つけてしまう</span></div><div class="wave">${wave(x=>35-8*Math.sin(x/50*2*Math.PI)-(NOISE[x/5]-.5)*46,'pub',1200)}<span class="lb">PQC：ずれで、くりかえしがかくれる<br>→ とき方が見つかっていない</span></div>`,
+
+（fill() で使っていた np: st.ct.length*5 は、いまの index.html にも残っています）

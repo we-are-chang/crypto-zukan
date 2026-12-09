@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>暗号のしくみ図鑑</title>
+<meta name="claude:search" content="入力した5文字の言葉を、スマホがRSA・楕円曲線暗号・PQC（格子暗号）で暗号にしてサーバーに送り、サーバーが秘密鍵で元にもどすまでを、アニメーション付きの図で上から順に実演する学習ページ。スマホとサーバーの鍵のやりとり図、タブで切り替える暗号ごとの手順、本物の鍵の大きさを開いて見られる欄がある。小学生にも分かる言葉とふりがなで、公開鍵と秘密鍵、UTF-8で文字が数字になるしくみを図解する。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
+<style>
+/* VOICE everyday learning: calm and friendly, for 10-year-olds and an LT audience
+   IDEA a moving picture encyclopedia (図鑑): every page is one big picture and one sentence
+   PICTURE each page draws the typed 5 letters being locked by the phone and unlocked by the server, computed live
+   COLOUR white ground, navy ink, blue = public key / what travels, orange = secret key
+   TYPE Zen Maru Gothic for headings and text
+   LAYOUT input band, sticky tabs, then pages: picture left, words right; phone: words under picture */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#10151c);--ink:light-dark(#17202b,#edf1f5);--sub:light-dark(#5a6574,#a9b3bf);--line:light-dark(#dfe4ea,#2b3440);--panel:light-dark(#f2f5f9,#18202a);--pub:light-dark(#1b63c6,#6ea9ff);--sec:light-dark(#d4480c,#ff8d52);--on:light-dark(#fff,#0f141a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:84px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.7 "Zen Maru Gothic","Hiragino Maru Gothic ProN","BIZ UDPGothic",sans-serif;letter-spacing:.02em;overflow-x:clip}
+h1,h2,h3{line-height:1.3;letter-spacing:0;word-break:auto-phrase;text-wrap:balance;margin:0}
+rt{font-size:.5em;letter-spacing:0}a{color:var(--pub)}
+.wrap{max-width:1100px;margin:0 auto;padding:0 max(16px,4vw)}
+.num{display:inline-grid;place-items:center;min-width:2.7em;height:2.2em;padding:0 .45em;border-radius:8px;background:var(--bg);font-weight:700;font-variant-numeric:tabular-nums;line-height:1;white-space:nowrap}
+.num.pub{background:var(--pub);color:var(--on)}.num.sec{background:var(--sec);color:var(--on)}.num.big{font-size:26px;min-width:2.6em;height:1.9em}
+.a{animation:pop .5s cubic-bezier(.2,.9,.3,1.25) both;animation-delay:var(--d,0ms)}
+.a.dn{animation-name:dn}.a.fd{animation-name:fd}.a.dr{animation-name:dr;animation-duration:.5s;animation-timing-function:ease-in-out}.a.wb{animation-name:wb;animation-duration:1s}.a.mv{animation-name:mv;animation-duration:1.2s;animation-timing-function:ease-in-out}.a.ml{animation-name:ml;animation-duration:1.2s;animation-timing-function:ease-in-out}
+@keyframes pop{from{opacity:0;transform:scale(.3)}}@keyframes dn{from{opacity:0;transform:translateY(-26px)}}@keyframes fd{from{opacity:0}}@keyframes dr{from{stroke-dashoffset:1}}@keyframes mv{from{left:0}}@keyframes ml{from{left:calc(100% - 26px)}}
+@keyframes wb{0%{opacity:0;transform:scale(.3)}35%{opacity:1;transform:scale(1.15) rotate(-14deg)}55%{transform:rotate(12deg)}75%{transform:rotate(-7deg)}}
+svg .a{transform-box:fill-box;transform-origin:center}.rest .a{animation:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--panel);padding:clamp(28px,5vw,56px) 0 28px}
+.top h1{font-size:clamp(32px,6vw,48px);font-weight:900}
+.lead{margin:12px 0 24px;color:var(--sub);max-width:42em}
+form label{display:block;font-weight:700;margin-bottom:8px}
+.row{display:flex;flex-wrap:wrap;gap:10px;max-width:640px}
+#msg{flex:1 1 240px;font:inherit;font-size:24px;font-weight:700;padding:8px 16px;min-height:56px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)}
+#msg:focus-visible{outline:3px solid var(--pub);outline-offset:2px;border-color:var(--pub)}
+.go{font:inherit;font-weight:700;font-size:18px;padding:0 28px;min-height:56px;border:0;border-radius:12px;background:var(--ink);color:var(--bg);cursor:pointer}
+.go:hover{opacity:.88}.go:focus-visible{outline:3px solid var(--pub);outline-offset:3px}
+.err{min-height:1.7em;margin:6px 0 0;color:var(--sec);font-weight:700}
+</style>
+<header class="top"><div class="wrap">
+<h1><ruby>暗号<rt>あんごう</rt></ruby>のしくみ<ruby>図鑑<rt>ずかん</rt></ruby></h1>
+<p class="lead">5文字の言葉を入れて「<ruby>暗号<rt>あんごう</rt></ruby>にする」をおすと、あなたのスマホが言葉に<ruby>鍵<rt>かぎ</rt></ruby>をかけてサーバーに送り、サーバーが元にもどすまでを、3つのやり方で見られます。</p>
+<form id="f" novalidate>
+<label for="msg">ひみつにしたい言葉（ちょうど5文字）</label>
+<div class="row"><input id="msg" value="またあした" autocomplete="off" spellcheck="false"><button class="go" type="submit">暗号にする</button></div>
+<p class="err" id="err" aria-live="polite"></p>
+</form>
+</div></header>
+
+<style>
+.pg{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:center;padding:clamp(28px,4vw,48px) 0;border-top:1px solid var(--line)}
+.fig{background:var(--panel);border-radius:16px;padding:clamp(16px,3vw,28px);min-height:260px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;overflow:hidden}
+.fig>*{max-width:100%}
+.txt h2,.txt h3{font-size:clamp(22px,3vw,26px);font-weight:900;margin-bottom:10px}
+.txt p{margin:0 0 10px}
+.sm{font-size:14px;color:var(--sub)}
+.again{font:inherit;font-size:15px;font-weight:700;min-height:44px;padding:0 18px;margin-top:6px;border:2px solid var(--line);border-radius:999px;background:var(--bg);color:var(--ink);cursor:pointer}
+.again:hover{border-color:var(--ink)}.again:focus-visible{outline:3px solid var(--pub);outline-offset:2px}
+@media (max-width:720px){.pg{grid-template-columns:minmax(0,1fr)}}
+.chars{display:flex;flex-wrap:wrap;gap:14px;justify-content:center}
+.ch{display:grid;justify-items:center;gap:6px}
+.ch>b{font-size:32px;line-height:1.2}
+.ch>span{display:flex;gap:4px}
+.tag{margin:0;font-size:15px;font-weight:700;text-align:center;word-break:auto-phrase}
+.bin{font-variant-numeric:tabular-nums;word-spacing:.3em;color:var(--pub)}
+.first{border-top:0}
+</style>
+<main>
+<section class="wrap">
+<article class="pg first" data-s="bytes">
+<div class="fig" id="f-bytes"></div>
+<div class="txt">
+<h2>コンピューターの中では、文字は数字</h2>
+<p>文字を数字にする決まりは「UTF-8（ユーティーエフ・エイト）」です。ひらがな・カタカナ・ふつうの<ruby>漢字<rt>かんじ</rt></ruby>は1文字が数字3つ、英字や数字は1つ、絵文字は4つになります。</p>
+<p>1つの数字は0〜255で、0と1を8こならべた形（8ビット＝1バイト）で書けます。この数字に<ruby>鍵<rt>かぎ</rt></ruby>をかけていきます。</p>
+<p class="sm"><ruby>根拠<rt>こんきょ</rt></ruby>：UTF-8の決まりは <a href="https://www.rfc-editor.org/rfc/rfc3629">RFC 3629</a>。このページは、ブラウザーの <a href="https://developer.mozilla.org/ja/docs/Web/API/TextEncoder">TextEncoder</a> で文字をUTF-8の数字にしています。</p>
+<button class="again" type="button">もう一度うごかす</button>
+</div>
+</article>
+<style>
+.flw{display:grid;gap:10px;width:min(100%,560px)}
+.fl{display:grid;grid-template-columns:minmax(0,1fr) minmax(7.3em,.75fr) minmax(0,1fr);gap:8px;align-items:center;font-size:14px;word-break:auto-phrase}
+.fl.hd>div{display:grid;justify-items:center;gap:2px;font-size:14px;text-align:center}
+.fl .mid{text-align:center}
+.st{display:grid;justify-items:center;gap:4px;background:var(--bg);border-radius:10px;padding:8px 10px;font-size:14px;font-weight:700;line-height:1.5;text-align:center}
+.st .kic{width:38px;height:19px}
+.st .ok{font-size:18px;color:var(--pub)}
+.wr{display:grid;gap:6px;justify-items:center;font-size:14px;font-weight:700}
+.wr .wire{width:100%}
+.wr .wire i{background:none;width:26px;height:20px;display:grid;place-items:center}
+.wr .wire i.blk{background:var(--pub);width:20px}
+.wr .wire i.ml{left:0}
+.wr .kic{width:26px;height:13px}
+.tag .kic{width:32px;height:16px;vertical-align:-2px}
+</style>
+<article class="pg" data-s="flow">
+<div class="fig" id="f-flow"></div>
+<div class="txt">
+<span class="who">3つの暗号に共通</span>
+<h2>鍵のやりとり：通るのは公開鍵と暗号文だけ</h2>
+<p>サーバーは鍵のペアを作り、<b style="color:var(--pub)"><ruby>公開鍵<rt>こうかいかぎ</rt></ruby></b>だけをスマホに送ります。<b style="color:var(--sec)"><ruby>秘密鍵<rt>ひみつかぎ</rt></ruby></b>は、サーバーの中にしまったままです。</p>
+<p>スマホは公開鍵で言葉に鍵をかけて、暗号文をサーバーに送ります。サーバーは秘密鍵で元にもどします。</p>
+<p class="sm">楕円曲線では、暗号文といっしょに点 R も送ります。</p>
+<button class="again" type="button">もう一度うごかす</button>
+</div>
+</article>
+</section>
+
+<style>
+.real{margin:4px 0 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.real summary{cursor:pointer;min-height:44px;display:flex;align-items:center;padding:0 16px;font-weight:700;font-size:15px}
+.real summary:focus-visible{outline:3px solid var(--pub);outline-offset:2px;border-radius:12px}
+.real>div{padding:0 16px 14px;font-size:14px;line-height:1.6}
+.real>div>p{margin:0 0 8px}
+.rl{border-collapse:collapse;width:100%;font-size:14px}
+.rl th,.rl td{padding:6px;border-top:1px solid var(--line);text-align:left;vertical-align:top}
+.rl thead th{border-top:0;color:var(--sub)}
+.rl td{overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.rl tbody th{white-space:nowrap}.rl td:nth-child(2){white-space:nowrap}
+.tabs{position:sticky;top:0;z-index:5;background:var(--bg);border-block:1px solid var(--line)}
+.tabs .wrap{display:flex;gap:4px;overflow-x:auto}
+.tab{flex:1 0 auto;font:inherit;text-align:left;padding:10px 16px 8px;min-height:60px;border:0;border-bottom:4px solid transparent;background:none;color:var(--sub);cursor:pointer;line-height:1.35}
+.tab b{display:block;font-size:19px;color:var(--ink)}
+.tab span{font-size:14px}
+.tab:hover b{color:var(--pub)}
+.tab[aria-selected=true]{border-bottom-color:var(--ink);color:var(--ink)}
+.tab:focus-visible{outline:3px solid var(--pub);outline-offset:-3px}
+.intro{padding:32px 0 8px;max-width:46em}
+.intro h2{font-size:clamp(26px,4vw,34px);font-weight:900;margin-bottom:8px}
+.intro p{margin:0}
+.intro+.pg{border-top:0}
+.who{display:inline-block;font-size:14px;font-weight:700;color:var(--sub);margin-bottom:4px}
+</style>
+<div class="tabs"><div class="wrap" role="tablist" aria-label="暗号のしゅるい">
+<button class="tab" role="tab" id="t-rsa" aria-controls="p-rsa" aria-selected="true"><b>RSA</b><span><ruby>素数<rt>そすう</rt></ruby>のかけ算</span></button>
+<button class="tab" role="tab" id="t-ecc" aria-controls="p-ecc" aria-selected="false" tabindex="-1"><b><ruby>楕円曲線<rt>だえんきょくせん</rt></ruby></b><span>点のジャンプ</span></button>
+<button class="tab" role="tab" id="t-pqc" aria-controls="p-pqc" aria-selected="false" tabindex="-1"><b>PQC</b><span>わざとずらす</span></button>
+</div></div>
+
+<style>
+.eq,.keys,.mach{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px}
+.op,.ar{font-size:24px;font-weight:700}
+.key{display:flex;align-items:center;gap:10px;background:var(--bg);border-radius:12px;padding:8px 16px;font-weight:700}
+.key b{display:block;font-size:14px;color:var(--sub)}
+.kic{width:44px;height:22px;flex:none}
+.box{display:flex;align-items:center;gap:10px;padding:10px 16px;border-radius:14px;background:var(--bg);border:2px solid;font-weight:700;font-size:15px;line-height:1.5}
+.bx-p{border-color:var(--pub)}.bx-s{border-color:var(--sec)}
+.mach .box{flex-direction:column;text-align:center;gap:4px}
+.rows{display:grid;gap:12px;width:max-content;max-width:100%}
+.r5{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.r5 .num{min-width:2.4em;height:1.9em;font-size:15px}
+.cc{display:inline-grid;place-items:center;width:44px;height:44px;border-radius:10px;background:var(--bg);font-size:26px;line-height:1}
+.g{display:flex;gap:4px}
+.pr{display:grid;justify-items:center;gap:1px}
+.pr i{font-style:normal;color:var(--sub);font-size:13px;line-height:1.5;white-space:nowrap}
+.back{margin:0;text-align:center;font-size:30px;font-weight:900;line-height:1.3}
+.back span{display:block;font-size:15px;color:var(--pub)}
+.net{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;width:min(100%,520px)}
+.end{display:grid;justify-items:center;gap:4px;font-size:14px}
+.ic{width:38px;height:38px;color:var(--ink)}
+.wire{position:relative;height:4px;background:var(--line);border-radius:2px}
+.wire i{position:absolute;top:-8px;left:calc(100% - 20px);width:20px;height:20px;border-radius:6px;background:var(--pub)}
+.pkt{width:min(100%,520px);background:var(--bg);border-radius:12px;padding:14px 16px;display:grid;gap:6px}
+.lb{font-size:14px;font-weight:700;color:var(--sub)}
+.digits{margin:0;font-size:15px;line-height:1.6;word-break:break-all;color:var(--pub);font-variant-numeric:tabular-nums;font-weight:700}
+</style>
+<section class="wrap" id="p-rsa" role="tabpanel" aria-labelledby="t-rsa">
+<div class="intro">
+<h2>RSA：大きな数のかけ算の暗号</h2>
+<p>かけ算はかんたんで、その<ruby>逆<rt>ぎゃく</rt></ruby>（かけ算の答えから元の2つの数を見つけること）はむずかしい、という<ruby>性質<rt>せいしつ</rt></ruby>を使う暗号です。</p>
+</div>
+<article class="pg" data-s="rsaK">
+<div class="fig" id="f-rsaK"></div>
+<div class="txt">
+<span class="who">サーバー</span>
+<h3>鍵のペアを作る</h3>
+<p>サーバーは、2つの<ruby>秘密<rt>ひみつ</rt></ruby>の<ruby>素数<rt>そすう</rt></ruby>61と53をかけて、3233を作ります。</p>
+<p>3233と17が<b style="color:var(--pub)"><ruby>公開鍵<rt>こうかいかぎ</rt></ruby></b>で、あなたのスマホに送られます。2753が<b style="color:var(--sec)"><ruby>秘密鍵<rt>ひみつかぎ</rt></ruby></b>で、サーバーだけが持っています。</p>
+<details class="real"><summary>本物の数を見る</summary><div>
+<p>本物のRSA（2048ビット）の例です。このページのために作った本物の大きさの鍵で、どこにも使っていません。</p>
+<table class="rl"><thead><tr><th></th><th>図鑑</th><th>本物</th></tr></thead><tbody>
+<tr><th>秘密の素数</th><td>61</td><td>309けた：16410144702687…20232739</td></tr>
+<tr><th>秘密の素数</th><td>53</td><td>309けた：14024016972005…00461419</td></tr>
+<tr><th>公開鍵（かけ算の答え）</th><td>3233</td><td>617けた：23013614782355…70196641</td></tr>
+<tr><th>公開鍵（かける回数）</th><td>17</td><td>65537（ほとんどのRSAがこの数）</td></tr>
+<tr><th>秘密鍵</th><td>2753</td><td>616けた：22303580311905…58902071</td></tr>
+</tbody></table>
+<p>真ん中の「…」には、数字がずっと続いています。</p>
+</div></details>
+<button class="again" type="button">もう一度うごかす</button>
+</div>
+</article>
+<article class="pg" data-s="rsaH">
+<div class="fig" id="f-rsaH"></div>
+<div class="txt">
+<span class="who">あなたのスマホ</span>
+<h3>鍵のかけ方：17回かけて、あまりをとる</h3>
+<p>数字を17回かけて、3233でわった「あまり」を出します。これが暗号です。たとえば <b data-k="m0"></b> は <b data-k="c0" style="color:var(--pub)"></b> になります。</p>
+<button class="again" type="button">もう一度うごかす</button>
+</div>
+</article>
+<article class="pg" data-s="rsaE">
+<div class="fig" id="f-rsaE"></div>
+<div class="txt">
+<span class="who">あなたのスマホ</span>
+<h3>5文字に鍵をかける</h3>
+<p>5文字の数字すべてに、同じやり方で鍵をかけます。青い数字が暗号です。</p>
+<button class="again" type="button">もう一度うごかす</button>
+</div>
+</article>
+<article class="pg" data-s="rsaS">
+<div class="fig" id="f-rsaS"></div>
+<div class="txt">
+<span class="who">インターネット</span>
+<h3>サーバーに届く暗号文</h3>
+<p>インターネットを通るのは、青い数字 <b data-k="n"></b>こ だけです。とちゅうでだれかに見られても、元の言葉は分かりません。</p>
+<button class="again" type="button">もう一度うごかす</button>
+</div>
+</article>
+<article class="pg" data-s="rsaD">
+<div class="fig" id="f-rsaD"></div>
+<div class="txt">
+<span class="who">サーバー</span>
+<h3>秘密鍵で元にもどす</h3>
+<p>サーバーは、暗号の数字を2753回かけて、3233でわったあまりをとります。すると元の数字にもどり、5文字が読めます。</p>
+<p>2753を知っているのはサーバーだけなので、ほかの人にはもどせません。</p>
+<button class="again" type="button">もう一度うごかす</button>
+</div>
+</article>
+</section>
+
+<style>
+.ecc{width:min(100%,380px);height:auto;display:block}
+.ecc text,.dial text{font:700 15px "Zen Maru Gothic",sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--panel);stroke-width:5px;stroke-linejoin:round}
+.cnt{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px}
+.cnt .lb{width:100%;text-align:center}
+.cnt .num{min-width:2.2em;height:2em}
+</style>
+<section class="wrap" id="p-ecc" role="tabpanel" aria-labelledby="t-ecc" hidden>
+<div class="intro">
+<h2><ruby>楕円曲線<rt>だえんきょくせん</rt></ruby>：点のジャンプの暗号</h2>
+<p>曲線の上の点を、決まったルールでジャンプしていく暗号です。スマホやウェブで、いまいちばんよく使われています。</p>
+</div>
+<article class="pg" data-s="ecc1">
+<div class="fig" id="f-ecc1"></div>
+<div class="txt">
+<span class="who">みんなが知っている決まり</span>
+<h3>ルールに合う点だけを使う</h3>
+<p>「y×y」と「x×x×x＋2×x＋2」を17でわったあまりが同じになる点だけを使います。この図鑑では、点は18こです。</p>
+<button class="again" type="button">もう一度うごかす</button>
+</div>
+</article>
+<article class="pg" data-s="ecc2">
+<div class="fig" id="f-ecc2"></div>
+<div class="txt">
+<span class="who">サーバー</span>
+<h3>スタートからジャンプして、鍵を作る</h3>
+<p>サーバーは、スタートの点から <b data-k="j" style="color:var(--sec)"></b>回 ジャンプします。着いた点が<b style="color:var(--pub)"><ruby>公開鍵<rt>こうかいかぎ</rt></ruby></b>（スマホに送る）、ジャンプした回数が<b style="color:var(--sec)"><ruby>秘密鍵<rt>ひみつかぎ</rt></ruby></b>（サーバーだけが知っている）です。</p>
+<p>着いた点だけを見ても、何回ジャンプしたかは分かりません。</p>
+<details class="real"><summary>本物の数を見る</summary><div>
+<p>ブラウザーでよく使われる楕円曲線（X25519）の例です。</p>
+<table class="rl"><thead><tr><th></th><th>図鑑</th><th>本物</th></tr></thead><tbody>
+<tr><th>わる数</th><td>17</td><td>2の255乗−19（77けた）</td></tr>
+<tr><th>秘密鍵（ジャンプの回数）</th><td><span data-k="j"></span>回</td><td>77けたくらいの数。例：32646388045236557379…60820660328006184</td></tr>
+<tr><th>公開鍵</th><td>点1つ</td><td>点1つ（77けたくらいの数で表す）</td></tr>
+</tbody></table>
+<p>本物は1回ずつジャンプせず、「2倍ジャンプ」を組み合わせて一気に着きます。</p>
+</div></details>
+<button class="again" type="button">もう一度うごかす</button>
+</div>
+</article>
+<article class="pg" data-s="ecc3">
+<div class="fig" id="f-ecc3"></div>
+<div class="txt">
+<span class="who">あなたのスマホ</span>
+<h3>「合いことばの点」を作る</h3>
+<p>スマホは、自分だけの回数（<b data-k="i"></b>回）を決めます。スタートから<b data-k="i"></b>回ジャンプした点 R は、サーバーに送ります。</p>
+<p>公開鍵の点から同じ回数ジャンプした点 S が「合いことば」です。S は送りません。</p>
+<button class="again" type="button">もう一度うごかす</button>
+</div>
+</article>
+<article class="pg" data-s="eccE">
+<div class="fig" id="f-eccE"></div>
+<div class="txt">
+<span class="who">あなたのスマホ</span>
+<h3>5文字に鍵をかける</h3>
+<p>合いことばの点 S（<b data-k="sx"></b>, <b data-k="sy"></b>）から「まぜる数」を作り、文字の数字にたします。256をこえたら、256でわったあまりにします。</p>
+<button class="again" type="button">もう一度うごかす</button>
+</div>
+</article>
+<article class="pg" data-s="eccS">
+<div class="fig" id="f-eccS"></div>
+<div class="txt">
+<span class="who">インターネット</span>
+<h3>サーバーに届く暗号文</h3>
+<p>インターネットを通るのは、点 R と青い数字 <b data-k="n"></b>こ です。合いことばの点 S は通らないので、とちゅうで見ても元の言葉は分かりません。</p>
+<button class="again" type="button">もう一度うごかす</button>
+</div>
+</article>
+<article class="pg" data-s="eccD1">
+<div class="fig" id="f-eccD1"></div>
+<div class="txt">
+<span class="who">サーバー</span>
+<h3>秘密鍵で、同じ合いことばの点に着く</h3>
+<p>サーバーは、届いた点 R から、秘密鍵の回数（<b data-k="j" style="color:var(--sec)"></b>回）だけジャンプします。すると、スマホと同じ点 S に着きます。</p>
+<button class="again" type="button">もう一度うごかす</button>
+</div>
+</article>
+<article class="pg" data-s="eccD2">
+<div class="fig" id="f-eccD2"></div>
+<div class="txt">
+<span class="who">サーバー</span>
+<h3>まぜる数を引いて、元にもどす</h3>
+<p>点 S から、スマホと同じ「まぜる数」を作って引きます。すると元の数字にもどり、5文字が読めます。</p>
+<button class="again" type="button">もう一度うごかす</button>
+</div>
+</article>
+</section>
+
+<style>
+.scroll{overflow-x:auto;width:100%}
+.lwe{border-collapse:collapse;margin:0 auto}
+.lwe th{font-size:13px;font-weight:700;color:var(--sub);padding:0 4px 8px;line-height:1.4;vertical-align:bottom}
+.lwe td{padding:3px 4px;text-align:center}
+.lwe .num,.pk .num,.sumr .num{min-width:2.1em;height:1.9em;font-size:15px}
+.rw{display:inline-flex;gap:3px}
+.num.nz{outline:2px dashed var(--ink);outline-offset:-2px}
+.bits{display:flex;gap:4px;justify-content:center;flex-wrap:wrap}
+.bit{display:grid;place-items:center;width:34px;height:40px;border-radius:8px;background:var(--bg);font-weight:900;font-size:20px}
+.bit.on{outline:3px solid var(--ink);outline-offset:-3px}
+.pick{display:grid;gap:4px}
+.pk{display:flex;align-items:center;gap:3px}
+.pk.dim{opacity:.35}
+.ck{width:24px;font-weight:900;text-align:center}
+.sumr{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px}
+.fx{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px;font-weight:700;font-size:15px}
+.fx .num{min-width:2.1em;height:1.9em;font-size:15px}
+.fxw{display:grid;gap:8px;justify-items:center;background:var(--bg);border-radius:12px;padding:10px 12px;width:100%}
+.lwe tr.hl td{background:var(--bg)}
+.lg{display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:center;font-size:14px;font-weight:700}
+.sw{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:4px;border:1.5px solid var(--line);background:var(--bg)}
+.sw.p{background:var(--pub);border-color:var(--pub)}.sw.s{background:var(--sec);border-color:var(--sec)}
+.bn{font-style:normal;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.04em;line-height:1.6}
+.dialw{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:16px}
+.dial{width:min(100%,280px);height:auto}
+.dl{display:grid;gap:10px;justify-items:center}
+</style>
+<section class="wrap" id="p-pqc" role="tabpanel" aria-labelledby="t-pqc" hidden>
+<div class="intro">
+<h2>PQC：わざとずらす暗号</h2>
+<p>新しく作られた暗号です（PQCは「ポスト<ruby>量子<rt>りょうし</rt></ruby>暗号」の<ruby>略<rt>りゃく</rt></ruby>）。ここでは、ML-KEMのもとになっている「<ruby>格子<rt>こうし</rt></ruby>暗号」のしくみを、小さくして見せます。</p>
+</div>
+<article class="pg" data-s="pqc1">
+<div class="fig" id="f-pqc1"></div>
+<div class="txt">
+<span class="who">サーバー</span>
+<h3><ruby>秘密<rt>ひみつ</rt></ruby>の数を4つ決める</h3>
+<p>−2から2までの数を4つ決めます。これが<b style="color:var(--sec)"><ruby>秘密鍵<rt>ひみつかぎ</rt></ruby></b>で、サーバーだけが知っています。</p>
+<details class="real"><summary>本物の数を見る</summary><div>
+<p>本物のPQC（ML-KEM-768）の例です。</p>
+<table class="rl"><thead><tr><th></th><th>図鑑</th><th>本物</th></tr></thead><tbody>
+<tr><th>秘密の数</th><td>4こ（−2〜2）</td><td>768こ（−2〜2）。256こずつのまとまりが3つ</td></tr>
+<tr><th>秘密の数の例</th><td></td><td>1, 1, 0, 0, 0, 0, 1, −1, −1, 1, 1, 0, 0, 0, 0, 0, 0, 0, −1, 1, 0, 1, 0, 0 …</td></tr>
+<tr><th>わる数</th><td>41</td><td>3329</td></tr>
+<tr><th>表の数</th><td>6行×4こ</td><td>0〜3328の数。256こずつのまとまりが3×3</td></tr>
+<tr><th>ずれ</th><td>−1〜+1</td><td>−2〜+2</td></tr>
+<tr><th>鍵の大きさ</th><td></td><td>公開鍵 1,184バイト、秘密鍵 2,400バイト</td></tr>
+</tbody></table>
+<p>出典：<a href="https://nvlpubs.nist.gov/nistpubs/fips/nist.fips.203.pdf">FIPS 203（NISTの標準）</a></p>
+</div></details>
+<button class="again" type="button">もう一度うごかす</button>
+</div>
+</article>
+<article class="pg" data-s="pqc2">
+<div class="fig" id="f-pqc2"></div>
+<div class="txt">
+<span class="who">サーバー</span>
+<h3>答えを少しずらした表を作る</h3>
+<p>表の1行は、1つの計算問題です。左の4つの白い数に、秘密の数をそれぞれかけて足し、41でわったあまりを出します。図のいちばん上が、1行目の計算です。</p>
+<p>そこに、わざと −1、0、+1 の「ずれ」を足したものが青い数です。</p>
+<p>白い数と青い数が<b style="color:var(--pub)"><ruby>公開鍵<rt>こうかいかぎ</rt></ruby></b>で、スマホに送られます。ずれがあるので、表から秘密の数を<ruby>逆算<rt>ぎゃくさん</rt></ruby>できません。</p>
+<button class="again" type="button">もう一度うごかす</button>
+</div>
+</article>
+<article class="pg" data-s="pqc3">
+<div class="fig" id="f-pqc3"></div>
+<div class="txt">
+<span class="who">あなたのスマホ</span>
+<h3>鍵のかけ方：0と1を1つずつ</h3>
+<p>1こ目の数字 <b data-k="m0"></b> を、0と1が8こならんだ形にします。その1つ目に鍵をかけてみます。</p>
+<p>表から何行かをえらんで足します。それが1なら、さらに20（時計の反対側）を足します。</p>
+<button class="again" type="button">もう一度うごかす</button>
+</div>
+</article>
+<article class="pg" data-s="pqcE">
+<div class="fig" id="f-pqcE"></div>
+<div class="txt">
+<span class="who">あなたのスマホ</span>
+<h3>5文字に鍵をかける</h3>
+<p>5文字の数字を、それぞれ0と1が8こならんだ形になおします。その0と1に1つずつ、同じやり方で鍵をかけます。</p>
+<p>0か1の1つにつき、数字が5こできます。</p>
+<button class="again" type="button">もう一度うごかす</button>
+</div>
+</article>
+<article class="pg" data-s="pqcS">
+<div class="fig" id="f-pqcS"></div>
+<div class="txt">
+<span class="who">インターネット</span>
+<h3>サーバーに届く暗号文</h3>
+<p>インターネットを通るのは、数字 <b data-k="np"></b>こ です。ほかの2つより長くなります。</p>
+<button class="again" type="button">もう一度うごかす</button>
+</div>
+</article>
+<article class="pg" data-s="pqcD1">
+<div class="fig" id="f-pqcD1"></div>
+<div class="txt">
+<span class="who">サーバー</span>
+<h3>秘密鍵で、ずれをとりのぞく</h3>
+<p>届いた数は5こで1組です。サーバーは、5つ目の数から「1〜4つ目の数 × 秘密の数」の合計を引いて、41でわったあまりを出します。図のいちばん上が、1組目の計算です。</p>
+<p>そのあまりを、0〜40の目もりがある時計にのせます。上半分に来たら0、下半分に来たら1です。ずれは小さいので、上か下かをまちがえません。</p>
+<button class="again" type="button">もう一度うごかす</button>
+</div>
+</article>
+<article class="pg" data-s="pqcD2">
+<div class="fig" id="f-pqcD2"></div>
+<div class="txt">
+<span class="who">サーバー</span>
+<h3>0と1から、元の5文字にもどす</h3>
+<p>ぜんぶの0と1を取り出したら、8こずつまとめて数字にもどします。数字を文字にもどせば、5文字が読めます。</p>
+<button class="again" type="button">もう一度うごかす</button>
+</div>
+</article>
+</section>
+
+<style>
+.end2{padding-block:clamp(36px,5vw,64px);border-top:1px solid var(--line)}
+.end2 h2{font-size:clamp(26px,4vw,34px);font-weight:900;margin-bottom:16px}
+.end2 p{max-width:46em}
+.cmp{border-collapse:collapse;width:100%}
+.cmp th,.cmp td{padding:12px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.cmp thead th{font-size:15px;color:var(--sub)}
+.cmp tbody th{font-size:15px;white-space:nowrap}
+.cmp .n{font-variant-numeric:tabular-nums;font-weight:700}
+@media (max-width:600px){.cmp thead{display:none}.cmp tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.cmp th,.cmp td{border:0;padding:3px 0}.cmp td{display:flex;gap:12px}.cmp td::before{content:attr(data-l);flex:0 0 6.5em;color:var(--sub);font-size:14px}}
+</style>
+<section class="wrap end2">
+<h2>3つをくらべる</h2>
+<table class="cmp">
+<thead><tr><th></th><th>RSA</th><th>楕円曲線</th><th>PQC</th></tr></thead>
+<tbody>
+<tr><th>サーバーの秘密鍵</th><td data-l="RSA">2753（61と53から作る）</td><td data-l="楕円曲線">ジャンプの回数</td><td data-l="PQC">秘密の数4つ</td></tr>
+<tr><th>サーバーに届くもの</th><td data-l="RSA" class="n" data-k="nRsa"></td><td data-l="楕円曲線" class="n" data-k="nEcc"></td><td data-l="PQC" class="n" data-k="nPqc"></td></tr>
+</tbody>
+</table>
+<p>本物のインターネットでは、この3つは「合いことばの鍵」をわたすために使います。文章そのものは、AESという別の暗号でまぜます。</p>
+<p class="sm">この図鑑の数は、しくみが見えるように小さくしたおもちゃ版です。本物は、ずっと大きな数と、たくさんのくふうを使います。</p>
+</section>
+</main>
+
+<script>
+{
+const enc=new TextEncoder(),dec=new TextDecoder();
+const md=(x,m)=>((x%m)+m)%m;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rng=seed=>{let s=seed%2147483646+1;return()=>(s=s*16807%2147483647)/2147483647};
+const pm=(b,e,m)=>{let r=1n;b%=m;while(e>0n){if(e&1n)r=r*b%m;b=b*b%m;e>>=1n}return r};
+const bitsOf=B=>[7,6,5,4,3,2,1,0].map(t=>B>>t&1);
+
+/* 楕円曲線 y^2 = x^3 + 2x + 2 (mod 17)、スタート点 G=(5,1)、点の数は19（見えない点をふくむ） */
+const P=17,G=[5,1];
+const inv=x=>{x=md(x,P);for(let i=1;i<P;i++)if(x*i%P===1)return i;return 0};
+const add=(p,q)=>{if(!p)return q;if(!q)return p;const[x1,y1]=p,[x2,y2]=q;if(x1===x2&&md(y1+y2,P)===0)return null;const l=x1===x2&&y1===y2?md((3*x1*x1+2)*inv(2*y1),P):md((y2-y1)*inv(x2-x1),P);const x3=md(l*l-x1-x2,P);return[x3,md(l*(x1-x3)-y1,P)]};
+const walk=(p,n)=>{const o=[];let r=null;for(let i=0;i<n;i++){r=add(r,p);o.push(r)}return o};
+const EP=[];for(let x=0;x<P;x++)for(let y=0;y<P;y++)if(md(y*y-(x*x*x+2*x+2),P)===0)EP.push([x,y]);
+
+function compute(msg){
+  let off=0;
+  const chars=[...msg].map(ch=>{const b=[...enc.encode(ch)],c={ch,b,o:off};off+=b.length;return c});
+  const bytes=chars.flatMap(c=>c.b);
+  let h=2166136261;for(const b of bytes){h^=b;h=Math.imul(h,16777619)>>>0}
+  const r=rng(h);
+  const o={msg,chars,bytes};
+  /* RSA: p=61, q=53, n=3233, e=17, d=2753 */
+  o.rsa=bytes.map(m=>Number(pm(BigInt(m),17n,3233n)));
+  o.rsaBack=o.rsa.map(c=>Number(pm(BigInt(c),2753n,3233n)));
+  o.rsaTxt=dec.decode(new Uint8Array(o.rsaBack));
+  /* 楕円曲線: サーバーはj回、スマホはi回ジャンプ */
+  o.j=3+Math.floor(r()*6);o.i=2+Math.floor(r()*4);
+  const a=o.j+1,k=o.i+1;
+  o.pA=walk(G,a);o.A=o.pA.at(-1);
+  o.pR=walk(G,k);o.R=o.pR.at(-1);
+  o.pS=walk(o.A,k);o.S=o.pS.at(-1);
+  o.pS2=walk(o.R,a);o.S2=o.pS2.at(-1);
+  const mix=(S,x)=>(S[0]*16+S[1]+x*29)%256;
+  o.K=bytes.map((_,x)=>mix(o.S,x));
+  o.K2=bytes.map((_,x)=>mix(o.S2,x));
+  o.ecc=bytes.map((m,x)=>(m+o.K[x])%256);
+  o.eccBack=o.ecc.map((c,x)=>md(c-o.K2[x],256));
+  o.eccTxt=dec.decode(new Uint8Array(o.eccBack));
+  /* PQC（格子暗号のおもちゃ版）: q=41、秘密の数4こ、表6行、ずれは-1/0/+1 */
+  do{o.s=[0,0,0,0].map(()=>Math.floor(r()*5)-2)}while(o.s.every(v=>v===0));
+  o.A6=Array.from({length:6},()=>[0,0,0,0].map(()=>Math.floor(r()*41)));
+  o.ex=o.A6.map(w=>md(w.reduce((t,v,x)=>t+v*o.s[x],0),41));
+  o.e=o.A6.map(()=>Math.floor(r()*3)-1);
+  o.b=o.ex.map((v,x)=>md(v+o.e[x],41));
+  o.bits=bytes.flatMap(bitsOf);
+  o.ct=o.bits.map(bit=>{const pick=o.A6.map(()=>r()<.5);if(!pick.some(Boolean))pick[Math.floor(r()*6)]=true;
+    const u=[0,1,2,3].map(c=>md(o.A6.reduce((t,w,x)=>t+(pick[x]?w[c]:0),0),41));
+    const v=md(o.b.reduce((t,v2,x)=>t+(pick[x]?v2:0),0)+bit*20,41);return{pick,u,v,bit}});
+  o.dd=o.ct.map(c=>md(c.v-c.u.reduce((t,v,x)=>t+v*o.s[x],0),41));
+  o.bb=o.dd.map(d=>d>10&&d<31?1:0);
+  o.pqcBack=[];for(let x=0;x<o.bb.length;x+=8)o.pqcBack.push(o.bb.slice(x,x+8).reduce((t,v)=>t*2+v,0));
+  o.pqcTxt=dec.decode(new Uint8Array(o.pqcBack));
+  return o;
+}
+
+let st;
+const N=(v,c='',d=0,k='')=>`<span class="num ${c} a ${k}" style="--d:${Math.round(d)}ms">${v}</span>`;
+const KEY=c=>`<svg class="kic" viewBox="0 0 48 24" aria-hidden="true"><circle cx="11" cy="12" r="7.5" fill="none" stroke="var(--${c})" stroke-width="4.5"/><path d="M19 12h25M36 12v7M42 12v5" fill="none" stroke="var(--${c})" stroke-width="4.5" stroke-linecap="round"/></svg>`;
+const PHONE=`<svg class="ic" viewBox="0 0 36 36" aria-hidden="true"><rect x="8" y="2" width="20" height="32" rx="4" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="18" cy="28" r="2" fill="currentColor"/></svg>`;
+const SERVER=`<svg class="ic" viewBox="0 0 36 36" aria-hidden="true"><rect x="3" y="3" width="30" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="3"/><rect x="3" y="21" width="30" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="9" cy="9" r="2" fill="currentColor"/><circle cx="9" cy="27" r="2" fill="currentColor"/></svg>`;
+const T=450; /* 1文字ぶんのアニメーションの間 */
+const mach=(a,ac,box,bc,b,bcol)=>`<div class="mach">${N(a,ac+' big')}<span class="ar a fd" style="--d:400ms">→</span><div class="box ${bc} a" style="--d:650ms">${box}</div><span class="ar a fd" style="--d:1150ms">→</span>${N(b,bcol+' big',1450)}</div>`;
+const rows=(fn,base=0)=>`<div class="rows">${st.chars.map((c,i)=>`<div class="r5">${fn(c,base+i*T)}</div>`).join('')}</div>`;
+const CH=(c,d)=>`<b class="cc a" style="--d:${Math.round(d)}ms">${esc(c.ch)}</b>`;
+const AR=d=>`<span class="ar a fd" style="--d:${Math.round(d)}ms">→</span>`;
+const col=(t,tc,m,b,bc,d)=>`<span class="pr">${N(t,tc,d)}<i class="a fd" style="--d:${Math.round(d+150)}ms">${m}</i>${N(b,bc,d+300,'dn')}</span>`;
+const Gp=s=>`<span class="g">${s}</span>`;
+const sg=v=>v<0?'−'+(-v):String(v);
+const B8=n=>n.toString(2).padStart(8,'0');
+const BNe=(c,d)=>Gp(c.b.map((n,j)=>`<span class="pr">${N(n,'',d+j*60)}<i class="bn a fd" style="--d:${Math.round(d+200+j*60)}ms">${B8(n)}</i></span>`).join(''));
+const BNd=(c,d)=>Gp(c.b.map((_,j)=>{const n=st.pqcBack[c.o+j];return `<span class="pr"><i class="bn a fd" style="--d:${Math.round(d+j*60)}ms">${B8(n)}</i>${N(n,'',d+200+j*60,'dn')}</span>`}).join(''));
+const WIRE=(lab,tok,cls,d)=>`<div class="wr"><span>${lab}</span><span class="wire"><i class="a ${cls}" style="--d:${d}ms">${tok}</i></span></div>`;
+const back=(txt,d)=>`<p class="back a dn" style="--d:${Math.round(d)}ms">${esc(txt)}<span>${txt===st.msg?'元の言葉にもどった':'うまくもどらなかった'}</span></p>`;
+const count=(n,c,d,t)=>Array.from({length:n},(_,i)=>N(i+1,c,d+i*t+400)).join('');
+const send=(body,d=0)=>`<div class="net"><span class="end">${PHONE}<b>あなたのスマホ</b></span><span class="wire"><i class="a mv" style="--d:${d}ms"></i></span><span class="end">${SERVER}<b>サーバー</b></span></div><div class="pkt a fd" style="--d:${d+1100}ms">${body}</div>`;
+const endD=()=>5*T+600;
+
+function curve(o){
+  const S=20,M=24,V=M*2+S*16,X=x=>M+x*S,Y=y=>M+(16-y)*S;
+  let h=`<svg class="ecc" viewBox="0 0 ${V} ${V}" role="img" aria-label="${o.label}"><g stroke="var(--line)" stroke-width="1">`;
+  for(let i=0;i<P;i++)h+=`<line x1="${X(i)}" y1="${M}" x2="${X(i)}" y2="${V-M}"/><line x1="${M}" y1="${Y(i)}" x2="${V-M}" y2="${Y(i)}"/>`;
+  h+='</g>'+EP.map((p,i)=>`<circle class="${o.pop?'a':''}" style="--d:${i*90}ms" cx="${X(p[0])}" cy="${Y(p[1])}" r="5" fill="var(--sub)"/>`).join('');
+  for(const w of o.paths||[])w.pts.slice(1).forEach((q,i)=>{
+    const p=w.pts[i],x1=X(p[0]),y1=Y(p[1]),x2=X(q[0]),y2=Y(q[1]),L=Math.hypot(x2-x1,y2-y1),cy=Math.max(6,(y1+y2)/2-Math.min(60,L*.35)),d=w.d+i*w.t;
+    h+=`<path class="a dr" style="--d:${d}ms" pathLength="1" stroke-dasharray="1" d="M${x1} ${y1}Q${(x1+x2)/2} ${cy} ${x2} ${y2}" fill="none" stroke="var(--${w.c})" stroke-width="3" stroke-linecap="round"/><circle class="a" style="--d:${d+450}ms" cx="${x2}" cy="${y2}" r="6" fill="var(--${w.c})"/>`;
+  });
+  for(const m of o.marks||[]){const x=X(m.p[0]),y=Y(m.p[1]),up=y>64,an=x<60?'start':x>V-60?'end':'middle',d=m.d||0;
+    h+=`<circle class="a" style="--d:${d}ms" cx="${x}" cy="${y}" r="10" fill="var(--${m.c})" stroke="var(--panel)" stroke-width="3"/><text class="a fd" style="--d:${d}ms" x="${an==='start'?x-8:an==='end'?x+8:x}" y="${up?y-18:y+32}" text-anchor="${an}">${m.t}</text>`}
+  return h+'</svg>';
+}
+
+function dial(ds,t,b=300){
+  const C=150,r=118;
+  let h=`<svg class="dial" viewBox="0 0 300 300" role="img" aria-label="41目もりの時計。上半分に来たら0、下半分に来たら1"><path d="M${C-r} ${C}A${r} ${r} 0 0 0 ${C+r} ${C}Z" fill="color-mix(in srgb,var(--pub) 16%,transparent)"/><circle cx="${C}" cy="${C}" r="${r}" fill="none" stroke="var(--line)" stroke-width="2"/>`;
+  for(let v=0;v<41;v++){const a=v/41*2*Math.PI,s=Math.sin(a),c=Math.cos(a),L=v===0||v===20?16:7;h+=`<line x1="${(C+r*s).toFixed(1)}" y1="${(C-r*c).toFixed(1)}" x2="${(C+(r-L)*s).toFixed(1)}" y2="${(C-(r-L)*c).toFixed(1)}" stroke="var(--sub)" stroke-width="2"/>`}
+  h+=`<text x="${C}" y="${C-r-10}" text-anchor="middle">0</text><text x="${(C+r*Math.sin(20/41*2*Math.PI)).toFixed(1)}" y="${C+r+24}" text-anchor="middle">20</text>`;
+  ds.forEach((d,i)=>{const a=d/41*2*Math.PI,rr=r-24-i*11,x=(C+rr*Math.sin(a)).toFixed(1),y=(C-rr*Math.cos(a)).toFixed(1),dd=b+i*t;
+    h+=`<line class="a fd" style="--d:${dd}ms" x1="${C}" y1="${C}" x2="${x}" y2="${y}" stroke="var(--line)" stroke-width="2"/><circle class="a" style="--d:${dd}ms" cx="${x}" cy="${y}" r="${i?7:9}" fill="var(--${i?'ink':'pub'})"/>`});
+  return h+'</svg>';
+}
+
+const R={
+  bytes:()=>{const c=st.chars[0];return `<div class="chars">${st.chars.map((c,i)=>`<div class="ch"><b class="a" style="--d:${i*150}ms">${esc(c.ch)}</b><span>${c.b.map((n,j)=>N(n,'',i*150+250+j*90,'dn')).join('')}</span></div>`).join('')}</div><p class="tag a fd" style="--d:1500ms">「${esc(c.ch)}」を0と1で書くと <span class="bin">${c.b.map(n=>n.toString(2).padStart(8,'0')).join(' ')}</span></p>`},
+
+  rsaK:()=>`<div class="eq">${N(61,'sec big')}<span class="op a fd" style="--d:300ms">×</span>${N(53,'sec big',400)}<span class="op a fd" style="--d:800ms">=</span>${N(3233,'pub big',1100)}</div><div class="keys"><div class="key a dn" style="--d:1700ms">${KEY('pub')}<span><b>公開鍵（スマホへ）</b>3233 と 17</span></div><div class="key a dn" style="--d:2000ms">${KEY('sec')}<span><b>秘密鍵（サーバーだけ）</b>2753</span></div></div>`,
+  rsaH:()=>mach(st.bytes[0],'',KEY('pub')+'<span>17回かけて<br>3233でわった<br>あまり</span>','bx-p',st.rsa[0],'pub'),
+  rsaE:()=>`<div class="box bx-p a fd">${KEY('pub')}17回かけて、3233でわったあまり</div>`+rows((c,d)=>CH(c,d)+AR(d+80)+Gp(c.b.map((m,j)=>col(m,'','↓',st.rsa[c.o+j],'pub',d+150+j*60)).join('')),300),
+  rsaS:()=>send(`<span class="lb">届く数字（${st.rsa.length}こ）</span><p class="digits">${st.rsa.join(' ')}</p>`),
+  rsaD:()=>`<div class="box bx-s a fd">${KEY('sec')}2753回かけて、3233でわったあまり</div>`+rows((c,d)=>Gp(c.b.map((m,j)=>col(st.rsa[c.o+j],'pub','↓',st.rsaBack[c.o+j],'',d+j*60)).join(''))+AR(d+450)+CH(c,d+550),300)+back(st.rsaTxt,300+endD()),
+
+  ecc1:()=>curve({label:'曲線のルールに合う18この点',pop:1,marks:[{p:G,c:'ink',t:'スタート',d:EP.length*90+200}]}),
+  ecc2:()=>{const t=650;return curve({label:'スタートから'+st.j+'回ジャンプして公開鍵の点に着く',paths:[{pts:st.pA,c:'pub',d:300,t}],marks:[{p:G,c:'ink',t:'スタート'},{p:st.A,c:'pub',t:'公開鍵',d:300+st.j*t}]})+`<div class="cnt"><span class="lb">ジャンプした回数 ＝ 秘密鍵</span>${count(st.j,'sec',300,t)}</div>`},
+  ecc3:()=>{const t=600,d2=500+st.i*t;return curve({label:'スマホがジャンプして点Rと合いことばの点Sを作る',paths:[{pts:st.pR,c:'sub',d:300,t},{pts:st.pS,c:'sec',d:d2,t}],marks:[{p:G,c:'ink',t:'スタート'},{p:st.A,c:'pub',t:'公開鍵'},{p:st.R,c:'pub',t:'R',d:300+st.i*t},{p:st.S,c:'sec',t:'S',d:d2+st.i*t}]})+`<div class="cnt"><span class="lb">スマホのジャンプ（スマホだけのひみつ）</span>${count(st.i,'',300,t)}</div>`},
+  eccE:()=>`<p class="tag a fd">合いことばの点 S ＝ (${st.S.join(', ')}) から「まぜる数」を作ってたす</p>`+rows((c,d)=>CH(c,d)+AR(d+80)+Gp(c.b.map((m,j)=>col(m,'','＋'+st.K[c.o+j],st.ecc[c.o+j],'pub',d+150+j*60)).join('')),300),
+  eccS:()=>send(`<span class="lb">届く点と数字（${st.ecc.length}こ）</span><p class="digits">点 R ＝ (${st.R.join(', ')})<br>${st.ecc.join(' ')}</p>`),
+  eccD1:()=>{const t=600;return curve({label:'サーバーが点Rから'+st.j+'回ジャンプして同じ点Sに着く',paths:[{pts:st.pS2,c:'sec',d:300,t}],marks:[{p:st.R,c:'pub',t:'R'},{p:st.S2,c:'sec',t:'S',d:300+st.j*t}]})+`<div class="cnt"><span class="lb">秘密鍵の回数だけジャンプ</span>${count(st.j,'sec',300,t)}</div>`},
+  eccD2:()=>`<p class="tag a fd">点 S ＝ (${st.S2.join(', ')}) から同じ「まぜる数」を作って引く</p>`+rows((c,d)=>Gp(c.b.map((m,j)=>col(st.ecc[c.o+j],'pub','−'+st.K2[c.o+j],st.eccBack[c.o+j],'',d+j*60)).join(''))+AR(d+450)+CH(c,d+550),300)+back(st.eccTxt,300+endD()),
+
+  flow:()=>{const t=1000,row=(l,m,r,d)=>`<div class="fl a dn" style="--d:${d}ms"><div>${l}</div><div class="mid">${m}</div><div>${r}</div></div>`;
+    return `<div class="flw"><div class="fl hd"><div>${PHONE}<b>あなたのスマホ</b></div><div class="mid lb">インターネット</div><div>${SERVER}<b>サーバー</b></div></div>`
+    +row('','',`<div class="st">鍵のペアを作る<span>${KEY('pub')} ${KEY('sec')}</span></div>`,200)
+    +row(`<div class="st">${KEY('pub')}公開鍵を受け取る</div>`,WIRE('← 公開鍵',KEY('pub'),'ml',t+200),'',t)
+    +row(`<div class="st">「${esc(st.msg)}」に<br>公開鍵で鍵をかける</div>`,'','',2*t+400)
+    +row('',WIRE('暗号文 →','','mv blk',3*t+600),`<div class="st">暗号文を受け取る</div>`,3*t+400)
+    +row('','',`<div class="st">${KEY('sec')}秘密鍵で元にもどす<span class="ok">${esc(st.msg)}</span></div>`,4*t+800)
+    +`<p class="tag a fd" style="--d:${5*t+800}ms">${KEY('sec')} 秘密鍵は、一度もサーバーの外に出ない</p></div>`},
+  pqc1:()=>`<div class="eq">${st.s.map((v,i)=>N(sg(v),'sec big',i*300)).join('')}</div><p class="tag a fd" style="--d:1500ms">本物（ML-KEM-768）は、−2〜2 の数が768こ</p>`,
+  pqc2:()=>{const t=380,w=st.A6[0],sum=w.reduce((a,v,x)=>a+v*st.s[x],0),T0=1600;
+    const f1=w.map((v,x)=>`${N(v,'',x*120)}<span>×</span>${N(sg(st.s[x]),'sec',x*120+60)}`).join('<span>＋</span>')+`<span>＝</span>${N(sg(sum),'',600)}`;
+    const f2=`<span>41でわったあまり</span>${N(st.ex[0],'sec',900)}<span>＋ ずれ</span>${N(st.e[0]>0?'+1':st.e[0]<0?'−1':'0','nz',1100,'wb')}<span>＝</span>${N(st.b[0],'pub',1300,'dn')}`;
+    return `<div class="fxw"><span class="lb">1行目の計算</span><div class="fx">${f1}</div><div class="fx">${f2}</div>${sum<0?'<span class="lb">答えがマイナスのときは、0〜40になるまで41を足す</span>':''}</div><div class="scroll"><table class="lwe"><thead><tr><th>白い数</th><th>ほんとうの<br>答え（ないしょ）</th><th>ずれ</th><th>青い数</th></tr></thead><tbody>${st.A6.map((w,i)=>`<tr${i?'':' class="hl"'}><td><span class="rw">${w.map(v=>N(v,'',T0+i*t)).join('')}</span></td><td>${N(st.ex[i],'sec',T0+i*t+200)}</td><td>${N(st.e[i]>0?'+1':st.e[i]<0?'−1':'0','nz',T0+i*t+400,'wb')}</td><td>${N(st.b[i],'pub',T0+i*t+700,'dn')}</td></tr>`).join('')}</tbody></table></div><div class="lg a fd" style="--d:${T0+6*t+700}ms"><span><i class="sw"></i><i class="sw p"></i>白い数と青い数 ＝ 公開鍵（スマホに送る）</span><span><i class="sw s"></i>オレンジ ＝ ないしょ（サーバーだけ）</span></div>`},
+  pqc3:()=>{const c=st.ct[0],t=280;return `<div class="bits">${st.bits.slice(0,8).map((b,i)=>`<span class="bit${i?'':' on'} a" style="--d:${i*80}ms">${b}</span>`).join('')}</div><div class="pick">${st.A6.map((w,i)=>`<div class="pk${c.pick[i]?'':' dim'}"><span class="ck a" style="--d:${800+i*t}ms">${c.pick[i]?'✓':''}</span>${w.map(v=>N(v)).join('')}${N(st.b[i],'pub')}</div>`).join('')}</div><div class="sumr a fd" style="--d:${800+6*t}ms"><span class="lb">白い数を足すと</span>${c.u.map((v,x)=>N(v,'pub',900+6*t+x*120,'dn')).join('')}</div><div class="sumr a fd" style="--d:${1600+6*t}ms"><span class="lb">青い数の合計 ＋ ${c.bit?'20':'0'}</span>${N(c.v,'pub',1800+6*t,'dn')}</div>`},
+  pqcE:()=>rows((c,d)=>CH(c,d)+AR(d+80)+BNe(c,d+150)+AR(d+400)+N(c.b.length*40+'こ','pub',d+450,'dn')),
+  pqcS:()=>send(`<span class="lb">届く数字（${st.ct.length*5}こ）のさいしょの部分</span><p class="digits">${st.ct.slice(0,10).map(c=>c.u.join(' ')+' '+c.v).join('　')} …</p>`),
+  pqcD1:()=>{const ds=st.dd.slice(0,8),t=450,c=st.ct[0],dot=c.u.reduce((a,v,x)=>a+v*st.s[x],0),raw=c.v-dot,T0=1500;
+    const f1=`${N(c.v,'pub')}<span>−（</span>${c.u.map((v,x)=>`${N(v,'pub',x*120)}<span>×</span>${N(sg(st.s[x]),'sec',x*120+60)}`).join('<span>＋</span>')}<span>）＝</span>${N(sg(raw),'',600)}`;
+    const f2=`<span>41でわったあまり</span>${N(st.dd[0],'',900)}<span>→ 時計の${st.dd[0]}の目もり →</span>${N(st.bb[0],'',1100)}`;
+    return `<div class="fxw"><span class="lb">1つ目の0と1を取り出す計算</span><div class="fx">${f1}</div><div class="fx">${f2}</div>${raw<0?'<span class="lb">答えがマイナスのときは、0〜40になるまで41を足す</span>':''}</div><div class="dialw">${dial(ds,t,T0)}<div class="dl"><span class="lb">上半分なら 0、下半分なら 1</span><div class="bits">${ds.map((d,i)=>`<span class="bit a" style="--d:${T0+300+i*t}ms">${st.bb[i]}</span>`).join('')}</div><span class="lb a fd" style="--d:${T0+300+8*t}ms">→ 数字 ${st.pqcBack[0]}</span></div></div>`},
+  pqcD2:()=>rows((c,d)=>N(c.b.length*40+'こ','pub',d)+AR(d+100)+BNd(c,d+200)+AR(d+500)+CH(c,d+550))+back(st.pqcTxt,endD())
+};
+
+function fill(){
+  const v={m0:st.bytes[0],c0:st.rsa[0],n:st.rsa.length,j:st.j,i:st.i,sx:st.S[0],sy:st.S[1],np:st.ct.length*5,nRsa:'数字'+st.rsa.length+'こ',nEcc:'点R と 数字'+st.ecc.length+'こ',nPqc:'数字'+st.ct.length*5+'こ'};
+  document.querySelectorAll('[data-k]').forEach(e=>{e.textContent=v[e.dataset.k]});
+}
+function draw(id,anim){const el=document.getElementById('f-'+id);if(!el)return;el.classList.toggle('rest',!anim);el.innerHTML=R[id]()}
+const played=new Set();
+const io=new IntersectionObserver(es=>{for(const e of es){const id=e.target.dataset.s;if(e.isIntersecting&&!played.has(id)){played.add(id);draw(id,true)}}},{threshold:.3});
+const pages=[...document.querySelectorAll('.pg')];
+function refresh(){played.clear();for(const id in R)draw(id,false);fill();io.disconnect();pages.forEach(p=>io.observe(p))}
+
+const inp=document.getElementById('msg'),err=document.getElementById('err');
+function go(save){
+  const v=inp.value.trim(),n=[...v].length;
+  if(n!==5){err.textContent='ちょうど5文字にしてください（いまは'+n+'文字）';return false}
+  err.textContent='';st=compute(v);refresh();
+  if(save)try{localStorage.setItem('crypto-zukan-msg5',v)}catch(e){}
+  return true;
+}
+document.getElementById('f').addEventListener('submit',e=>{e.preventDefault();if(go(true))document.querySelector('[data-s=bytes]').scrollIntoView({behavior:'smooth',block:'start'})});
+pages.forEach(p=>p.querySelector('.again')?.addEventListener('click',()=>draw(p.dataset.s,true)));
+
+const tabs=[...document.querySelectorAll('[role=tab]')],ids=['rsa','ecc','pqc'];
+const bar=document.querySelector('.tabs');
+function select(id,focus){
+  if(!ids.includes(id))id='rsa';
+  tabs.forEach(t=>{const on=t.id==='t-'+id;t.setAttribute('aria-selected',on);t.tabIndex=on?0:-1;if(on&&focus)t.focus()});
+  ids.forEach(x=>{document.getElementById('p-'+x).hidden=x!==id});
+}
+tabs.forEach((t,i)=>{
+  t.addEventListener('click',()=>{const id=ids[i];select(id);if(location.hash!=='#'+id)history.replaceState(null,'','#'+id);if(bar.getBoundingClientRect().top<=0)document.getElementById('p-'+id).scrollIntoView({block:'start'})});
+  t.addEventListener('keydown',e=>{const k={ArrowRight:1,ArrowLeft:-1}[e.key];if(!k)return;e.preventDefault();const n=ids[(i+k+3)%3];select(n,true);history.replaceState(null,'','#'+n)});
+});
+addEventListener('hashchange',()=>select(location.hash.slice(1)));
+
+try{const s=localStorage.getItem('crypto-zukan-msg5');if(s)inp.value=s}catch(e){}
+select(location.hash.slice(1));
+if(!go(false)){inp.value='またあした';go(false)}
+}
+</script>
+</body>
+</html>
