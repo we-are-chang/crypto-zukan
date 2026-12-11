@@ -388,6 +388,18 @@ sup{font-size:.6em;line-height:0}
 .vs tbody th{font-size:14px;white-space:nowrap}
 .vs .ng{color:var(--sec);font-weight:700}.vs .ok{color:var(--pub);font-weight:700}
 .vs td:last-child{background:var(--bg)}
+.eqc{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;justify-content:space-between;width:100%;background:var(--bg);border-radius:12px;padding:10px 14px;font-weight:700;font-size:15px}
+.eqc b{font-size:17px;font-variant-numeric:tabular-nums}
+.eqc .ng{color:var(--sec)}.eqc .ok{color:var(--pub)}
+.lat{width:min(100%,380px);height:auto;display:block}
+.lat text{font:700 14px "Zen Maru Gothic",sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--panel);stroke-width:5px;stroke-linejoin:round}
+.lv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%}
+.lv>div{background:var(--bg);border-radius:10px;padding:8px 6px;text-align:center;font-size:14px;font-weight:700;line-height:1.5;word-break:auto-phrase}
+.zg{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:clamp(16px,3vw,32px);align-items:center}
+.zg .fig{background:var(--bg)}
+@media (max-width:720px){.zg{grid-template-columns:minmax(0,1fr)}}
+.lv>div.mid{outline:2px solid var(--pub);outline-offset:-2px}
+.lv span{display:block;font-size:13px;font-weight:500;color:var(--sub)}
 
 </style>
 <section class="wrap" id="p-pqc" role="tabpanel" aria-labelledby="t-pqc" hidden>
@@ -490,9 +502,19 @@ sup{font-size:.6em;line-height:0}
 <p>その代わり、鍵や暗号文が大きくなります。計算そのものは速いです。</p>
 <p>2024年にアメリカの標準（ML-KEM）になり、ChromeやFirefoxでは、もう楕円曲線と組み合わせて使われています。</p>
 <p class="sm">今の通信を盗んで保存しておき、量子コンピューターができてから解く、という攻撃が考えられるので、早めの切り替えが進んでいます。</p>
+<button class="realbtn" type="button" aria-expanded="false" aria-controls="real-pqcz">難しい解説を見る</button>
 <button class="again" type="button">もう一度動かす</button>
 </div>
 </article>
+<section class="realp" id="real-pqcz" hidden><div class="realin">
+<h3>難しい解説：「ずれ」があると、なぜ解けないの？</h3>
+<div class="zg"><div class="fig" id="f-pqcZ"></div><div>
+<p>ずれがないと、青い数は「白い数×秘密の数」の答えそのものです。これは連立方程式と同じ形なので、式を並べて順番に消していく消去法で、秘密の数がすぐに分かってしまいます。</p>
+<p>ずれを足すと、答えが本当の値から少しだけずれます。どの式がどちら向きにどれだけずれたかは誰にも分からないので、消去法が使えなくなります。</p>
+<p>すると問題は「方程式を解く」から、「規則正しく並んだ点（格子）の中で、一番近い点を探す」に変わります。2次元なら目で見てすぐ分かりますが、本物は768次元です。次元が数百を超えると、一番近い点を探すのが急に難しくなります。この問題（最近ベクトル問題）は、量子コンピューターでも速く解く方法が見つかっていません。ここが「量子に強い」と言われる理由です。</p>
+<p class="sm">ずれの大きさには、ちょうどいい加減があります。小さすぎると攻撃で取り除かれ、大きすぎると持ち主が元に戻すときにも間違えてしまいます。</p>
+</div></div>
+</div></section>
 </section>
 
 <style>
@@ -671,6 +693,11 @@ const R={
     return `<div class="fxw"><span class="lb">1つ目の0と1を取り出す計算</span><div class="fx">${f1}</div><div class="fx">${f2}</div>${raw<0?'<span class="lb">答えがマイナスのときは、0〜40になるまで41を足す</span>':''}</div>${why}<div class="dialw">${dial(ds,t,T0+400)}<div class="dl"><span class="lb">上半分なら 0、下半分なら 1</span><div class="bits">${ds.map((d,i)=>`<span class="bit a" style="--d:${T0+300+i*t}ms">${st.bb[i]}</span>`).join('')}</div><span class="lb a fd" style="--d:${T0+300+8*t}ms">→ 数字 ${st.pqcBack[0]}</span></div></div>`},
   pqcW:()=>{const rows=[['元にしている問題','掛け算の逆（素因数分解）','ジャンプの回数当て','ずれの入った表の問題（格子）'],['普通のコンピューター','解けない','解けない','解けない'],['量子コンピューター','<span class="ng">解く方法がある</span>','<span class="ng">解く方法がある</span>','<span class="ok">解く方法が見つかっていない</span>'],['公開鍵の大きさ','256バイト','32バイト','1,184バイト']];
     return `<div class="scroll"><table class="vs"><thead><tr><th></th><th>RSA</th><th>楕円曲線</th><th>PQC</th></tr></thead><tbody>${rows.map((r,i)=>`<tr class="a fd" style="--d:${i*400}ms"><th>${r[0]}</th>${r.slice(1).map(v=>`<td>${v}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="tag a fd" style="--d:1800ms">大きさは本物（RSA-2048、X25519、ML-KEM-768）の場合</p>`},
+  pqcZ:()=>{const W=340,H=230,O=[34,206],b1=[58,-12],b2=[22,-46],pts=[];
+    for(let i=-2;i<8;i++)for(let j=-1;j<6;j++){const x=O[0]+i*b1[0]+j*b2[0],y=O[1]+i*b1[1]+j*b2[1];if(x>12&&x<W-12&&y>12&&y<H-12)pts.push([x,y])}
+    const T=[O[0]+2*b1[0]+2*b2[0],O[1]+2*b1[1]+2*b2[1]],B=[T[0]+15,T[1]+12];
+    const svg=`<svg class="lat" viewBox="0 0 ${W} ${H}" role="img" aria-label="格子の点の中で、少しずれた点 b から一番近い本当の点を探す図">${pts.map((p,i)=>`<circle class="a" style="--d:${i*25}ms" cx="${p[0]}" cy="${p[1]}" r="4" fill="var(--sub)"/>`).join('')}<circle class="a fd" style="--d:1500ms" cx="${B[0]}" cy="${B[1]}" r="34" fill="none" stroke="var(--pub)" stroke-width="2" stroke-dasharray="5 5"/><line class="a fd" style="--d:1900ms" x1="${B[0]}" y1="${B[1]}" x2="${T[0]}" y2="${T[1]}" stroke="var(--ink)" stroke-width="2"/><circle class="a" style="--d:1200ms" cx="${T[0]}" cy="${T[1]}" r="8" fill="var(--sec)"/><circle class="a" style="--d:1300ms" cx="${B[0]}" cy="${B[1]}" r="7" fill="var(--pub)"/><text class="a fd" style="--d:1300ms" x="${T[0]-12}" y="${T[1]-14}" text-anchor="end">本当の点（内緒）</text><text class="a fd" style="--d:1400ms" x="${B[0]+14}" y="${B[1]+20}">公開された b</text></svg>`;
+    return `<div class="eqc a fd"><span>ずれなし：<b>b ＝ A × s</b></span><span class="ng">連立方程式 → すぐ解ける</span></div><div class="eqc a fd" style="--d:400ms"><span>ずれあり：<b>b ＝ A × s ＋ e</b></span><span class="ok">一番近い点探し → 解く方法が見つかっていない</span></div>${svg}<p class="tag a fd" style="--d:2200ms">2次元ならすぐ分かる。本物は768次元</p><div class="lv a fd" style="--d:2500ms"><div>小さすぎ<span>攻撃で消される</span></div><div class="mid">ちょうどいい<span>図鑑は −1〜+1</span></div><div>大きすぎ<span>持ち主も戻せない</span></div></div>`},
   pqcD2:()=>rows((c,d)=>N(c.b.length*40+'個','pub',d)+AR(d+100)+BNd(c,d+200)+AR(d+500)+CH(c,d+550))+back(st.pqcTxt,endD())
 };
 
@@ -694,7 +721,7 @@ function go(save){
 }
 document.getElementById('f').addEventListener('submit',e=>{e.preventDefault();if(go(true))document.querySelector('[data-s=bytes]').scrollIntoView({behavior:'smooth',block:'start'})});
 pages.forEach(p=>p.querySelector('.again')?.addEventListener('click',()=>draw(p.dataset.s,true)));
-document.querySelectorAll('.realbtn').forEach(b=>b.addEventListener('click',()=>{const open=b.getAttribute('aria-expanded')!=='true';b.setAttribute('aria-expanded',open);document.getElementById(b.getAttribute('aria-controls')).hidden=!open;b.textContent=open?'本物の数を閉じる':'本物の数を見る'}));
+document.querySelectorAll('.realbtn').forEach(b=>{b.dataset.l=b.textContent;b.addEventListener('click',()=>{const open=b.getAttribute('aria-expanded')!=='true',pn=document.getElementById(b.getAttribute('aria-controls'));b.setAttribute('aria-expanded',open);pn.hidden=!open;b.textContent=open?b.dataset.l.replace('見る','閉じる'):b.dataset.l;const f=pn.querySelector('.fig');if(open&&f)draw(f.id.slice(2),true)})});
 
 /* 埋め込み表示などでURLを書きかえられない場所では、何もしない */
 const setHash=id=>{if(location.hash==='#'+id)return;try{history.replaceState(null,'','#'+id)}catch(e){try{location.hash=id}catch(e2){}}};
@@ -736,7 +763,11 @@ const GL={
 'AES':'文章そのものを暗号にするときに使う暗号。同じ鍵で閉めて、同じ鍵で開けます。',
 'サーバー':'ウェブサイトなどを動かしている、インターネットの向こう側のコンピューター。',
 '合言葉':'スマホとサーバーだけが同じものを作れる、共通の数。ここでは点 S のことです。',
-'X25519':'ブラウザーでよく使われる楕円曲線暗号の一つ。'
+'X25519':'ブラウザーでよく使われる楕円曲線暗号の一つ。',
+'連立方程式':'答えが分かっている式をいくつか並べて、まだ分からない数を求める問題。',
+'消去法':'連立方程式で、式どうしを足したり引いたりして、分からない数を1つずつ消していく解き方。',
+'次元':'数をいくつ並べて1つの点を表すか。2次元は平面（x, y）、本物のPQCは768次元。',
+'最近ベクトル問題':'格子の点の中から、ある点に一番近いものを探す問題。CVPとも呼ばれ、次元が大きいと解くのがとても難しい。'
 };
 const GK=Object.keys(GL).sort((a,b)=>b.length-a.length),GRE=new RegExp(GK.map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|'));
 document.querySelectorAll('.lead,.intro,.pg .txt,.realin,.end2').forEach(blk=>{
